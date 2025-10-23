@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Controle ESP32 - LEDs</title>
+<style>
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 40px;
+    font-size: 2.5em;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.led-section {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    padding: 30px;
+    margin: 20px 0;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+h2 {
+    margin-top: 0;
+    font-size: 1.8em;
+    text-align: center;
+}
+
+p {
+    text-align: center;
+    font-size: 1.2em;
+    margin: 20px 0;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+}
+
+.button-group {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 20px;
+}
+
+button {
+    background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+    border: none;
+    color: white;
+    padding: 15px 30px;
+    font-size: 1.1em;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+button:nth-child(2) {
+    background: linear-gradient(45deg, #4ecdc4, #44a08d);
+}
+
+@media (max-width: 600px) {
+    .button-group {
+        flex-direction: column;
+        align-items: center;
+    }
+    button {
+        margin: 10px 0;
+        width: 80%;
+    }
+}
+</style>
+</head>
+<body>
+<h1>Controle dos LEDs (ESP32)</h1>
+
+<div class="led-section">
+<h2>LED 1</h2>
+<p id="status-led1">Carregando status...</p>
+<div class="button-group">
+<button id="btn-led1-on">Ligar</button>
+<button id="btn-led1-off">Desligar</button>
+</div>
+</div>
+
+<div class="led-section">
+<h2>LED 2</h2>
+<p id="status-led2">Carregando status...</p>
+<div class="button-group">
+<button id="btn-led2-on">Ligar</button>
+<button id="btn-led2-off">Desligar</button>
+</div>
+</div>
+
+<script>
+// Substitua pela sua url do Realtime Database (sem / no final)
+const FIREBASE_DATABASE_URL = "https://iots-a71b6-default-rtdb.firebaseio.com";
+const ledsEndpoint = FIREBASE_DATABASE_URL + "/leds.json";
+const statusLed1El = document.getElementById('status-led1');
+const statusLed2El = document.getElementById('status-led2');
+const btnLed1On = document.getElementById('btn-led1-on');
+const btnLed1Off = document.getElementById('btn-led1-off');
+const btnLed2On = document.getElementById('btn-led2-on');
+const btnLed2Off = document.getElementById('btn-led2-off');
+
+async function lerStatus() {
+try {
+const res = await fetch(ledsEndpoint);
+const data = await res.json();
+const s1 = data && data.led1 && data.led1.status ? data.led1.status : "UNKNOWN";
+const s2 = data && data.led2 && data.led2.status ? data.led2.status : "UNKNOWN";
+statusLed1El.textContent = "Status atual: " + s1;
+statusLed2El.textContent = "Status atual: " + s2;
+} catch (e) {
+statusLed1El.textContent = "Erro ao ler status: " + e;
+statusLed2El.textContent = "Erro ao ler status: " + e;
+}
+}
+
+async function setStatus(led, novoStatus) {
+try {
+// Usamos PATCH para atualizar somente o status do LED específico
+await fetch(ledsEndpoint, {
+method: "PATCH",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({ [led]: { status: novoStatus } })
+});
+await lerStatus();
+} catch (e) {
+statusLed1El.textContent = "Erro ao enviar comando: " + e;
+statusLed2El.textContent = "Erro ao enviar comando: " + e;
+}
+}
+
+btnLed1On.addEventListener('click', ()=> setStatus("led1", "ON"));
+btnLed1Off.addEventListener('click', ()=> setStatus("led1", "OFF"));
+btnLed2On.addEventListener('click', ()=> setStatus("led2", "ON"));
+btnLed2Off.addEventListener('click', ()=> setStatus("led2", "OFF"));
+
+// Atualiza status a cada 3s
+lerStatus();
+setInterval(lerStatus, 3000);
+</script>
+</body>
+</html>
